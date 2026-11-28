@@ -55,4 +55,8 @@
         <arg name="fcu_url" value="$(arg fcu_url)"/>
         <arg name="respawn_mavros" value="$(arg respawn_mavros)"/>
     </include>
+
+    <include file="$(find lab_vision_sim_task4)/launch/vision_mission.launch">
+        <arg name="task" value="4"/>
+    </include>
 </launch>

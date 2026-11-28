@@ -56,11 +56,16 @@ def make_detector(family="25h9"):
     detector = None
 
     """ ————————————————————————————填空—————————————————————————————————
-
-
-
-    
+    25h9 必须搭配对应的预定义字典；OpenCV 4.7 及以上使用 ArucoDetector。
         ————————————————————————————填空————————————————————————————————— """
+    dict_id = FAMILIES.get(family)
+    if dict_id is None:
+        raise ValueError("不支持的 AprilTag 家族：" + family)
+
+    dictionary = cv2.aruco.getPredefinedDictionary(dict_id)
+    if hasattr(cv2.aruco, "ArucoDetector"):
+        parameters = cv2.aruco.DetectorParameters()
+        detector = cv2.aruco.ArucoDetector(dictionary, parameters)
     return dictionary, detector
 
 
@@ -72,12 +77,25 @@ def detect_tags(image, dictionary, detector):
     """
     results = []
     """ ————————————————————————————填空—————————————————————————————————
-    
-
-
-
-
+    检测器在灰度图上工作；ids 为空时直接返回，避免对 None 取下标。
         ————————————————————————————填空————————————————————————————————— """
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    if detector is not None:
+        corners, ids, _ = detector.detectMarkers(gray)
+    else:
+        corners, ids, _ = cv2.aruco.detectMarkers(gray, dictionary)
+
+    if ids is None:
+        return results
+
+    for tag_id, tag_corners in zip(ids.flatten(), corners):
+        points = np.asarray(tag_corners, dtype=np.float32).reshape(4, 2)
+        center = points.mean(axis=0)
+        results.append({
+            "id": int(tag_id),
+            "center": (float(center[0]), float(center[1])),
+            "corners": points,
+        })
     return results
 
 

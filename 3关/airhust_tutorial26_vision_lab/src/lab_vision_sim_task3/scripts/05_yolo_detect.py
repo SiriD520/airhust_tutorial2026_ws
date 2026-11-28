@@ -65,12 +65,33 @@ def detect_objects(model, image, conf=CONF, iou=IOU):
 
     detections = []
     """————————————————————————————填空—————————————————————————————————
-    
-
-
-
-    
+    把 ultralytics 的 tensor 结果转换成本脚本使用的普通 Python 数据。
        ————————————————————————————填空———————————————————————————————— """
+    results = model.predict(source=image, conf=conf, iou=iou, verbose=False)
+    if not results or results[0].boxes is None:
+        return detections
+
+    result = results[0]
+    height, width = image.shape[:2]
+    for box in result.boxes:
+        x1, y1, x2, y2 = box.xyxy[0].tolist()
+        cls_id = int(box.cls[0].item())
+        confidence = float(box.conf[0].item())
+        if isinstance(result.names, dict):
+            cls_name = result.names.get(cls_id, str(cls_id))
+        else:
+            cls_name = result.names[cls_id]
+
+        detections.append({
+            "cls_id": cls_id,
+            "cls_name": cls_name,
+            "conf": confidence,
+            "xyxy": (float(x1), float(y1), float(x2), float(y2)),
+            "center": (
+                ((float(x1) + float(x2)) / 2.0) / width,
+                ((float(y1) + float(y2)) / 2.0) / height,
+            ),
+        })
 
     return detections
 

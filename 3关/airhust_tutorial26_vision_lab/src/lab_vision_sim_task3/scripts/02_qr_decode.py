@@ -51,13 +51,26 @@ def decode_qr(image):
     results = []
 
     """ ————————————————————————————填空—————————————————————————————————
-
-
-
-
-
+    优先检测同图中的多个二维码；没有结果时再尝试单码接口。
         ————————————————————————————填空————————————————————————————————— """
-   
+    if hasattr(detector, "detectAndDecodeMulti"):
+        ok, texts, points, _ = detector.detectAndDecodeMulti(gray)
+        if ok and points is not None:
+            for text, corners in zip(texts, points):
+                if text:
+                    results.append({
+                        "text": text,
+                        "points": np.asarray(corners, dtype=np.float32).reshape(4, 2),
+                    })
+
+    if not results:
+        text, corners, _ = detector.detectAndDecode(gray)
+        if text and corners is not None:
+            results.append({
+                "text": text,
+                "points": np.asarray(corners, dtype=np.float32).reshape(4, 2),
+            })
+
     return results
 
 

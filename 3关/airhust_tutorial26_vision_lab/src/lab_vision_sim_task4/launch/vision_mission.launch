@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<launch>
+  <arg name="task"/>
+  <arg name="camera_topic" default="/usb_cam/image_raw"/>
+  <arg name="takeoff_altitude" default="1.5"/>
+  <arg name="position_tolerance" default="0.18"/>
+  <arg name="recognition_timeout" default="12.0"/>
+  <arg name="logo_model" default="$(find lab_vision_sim_task4)/models/airhust_logo.pt"/>
+
+  <node pkg="lab_vision_sim_task4"
+        type="vision_mission.py"
+        name="vision_mission"
+        output="screen">
+    <param name="task" value="$(arg task)"/>
+    <param name="camera_topic" value="$(arg camera_topic)"/>
+    <param name="takeoff_altitude" value="$(arg takeoff_altitude)"/>
+    <param name="position_tolerance" value="$(arg position_tolerance)"/>
+    <param name="recognition_timeout" value="$(arg recognition_timeout)"/>
+    <param name="logo_model" value="$(arg logo_model)"/>
+  </node>
+</launch>

@@ -1,2 +1,14 @@
 err_max: 0.15
 if_debug: 1
+
+# 圆周中心使用相对起飞点的世界坐标，单位：米。
+circle_center_x: 4.0
+circle_center_y: 0.0
+circle_radius: 1.5
+circle_height: 0.8
+
+# 航点越多，轨迹越接近圆；至少为 4。
+circle_waypoints: 16
+
+# 1 表示逆时针，-1 表示顺时针。
+circle_direction: 1

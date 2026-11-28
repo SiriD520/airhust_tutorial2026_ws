@@ -53,11 +53,11 @@ def color_mask(image, lower, upper):
     mask = cv2.inRange(image, np.array(lower), np.array(upper))
 
     """ ————————————————————————————填空—————————————————————————————————
-
-
-
-
+    开运算去掉细小的突起和孤立噪点，闭运算补回色块内部的小孔。
         ————————————————————————————填空————————————————————————————————— """
+    kernel = np.ones((5, 5), np.uint8)
+    mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel)
+    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel)
     return mask
 
 
@@ -70,10 +70,14 @@ def find_blobs(mask, min_area=MIN_AREA):
     contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     blobs = []
     """ ————————————————————————————填空—————————————————————————————————
-    
-
-    
+    每个轮廓先检查面积，再用最小外接圆得到中心与半径。
         ————————————————————————————填空————————————————————————————————— """
+    for contour in contours:
+        area = cv2.contourArea(contour)
+        if area < min_area:
+            continue
+        (cx, cy), radius = cv2.minEnclosingCircle(contour)
+        blobs.append((float(cx), float(cy), float(radius), float(area)))
     return blobs
 
 
@@ -96,13 +100,22 @@ results = []
 for name, (lower, upper) in COLOR_RANGES.items():
     mask = color_mask(image, lower, upper)
     """ ————————————————————————————填空—————————————————————————————————
-    
-
-    
+    按颜色分别找色块，转换成统一的结果字典。
         ————————————————————————————填空————————————————————————————————— """
+    for cx, cy, radius, area in find_blobs(mask):
+        results.append({
+            "color": name,
+            "center": (int(round(cx)), int(round(cy))),
+            "radius": int(round(radius)),
+            "area": int(round(area)),
+        })
     
 
 print("共检测到 %d 个色块" % len(results))
+for item in results:
+    cx, cy = item["center"]
+    print("%-6s (%d, %d) %4d %8d" % (
+        item["color"], cx, cy, item["radius"], item["area"]))
 
 canvas = annotate(image, results)
 cv2.imwrite(SAVE_PATH, canvas)

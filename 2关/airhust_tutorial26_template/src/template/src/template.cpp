@@ -11,12 +11,29 @@ using std::endl;
 int mission_num = 0;
 float if_debug = 0;
 float err_max = 0.2;
+float circle_center_x = 4.0;
+float circle_center_y = 0.0;
+float circle_radius = 1.5;
+float circle_height = ALTITUDE;
+int circle_waypoints = 16;
+int circle_direction = 1;
+int circle_waypoint_index = 0;
+
+constexpr double kCircleStartAngle = M_PI;
+constexpr double kTwoPi = 2.0 * M_PI;
+
 void print_param()
 {
   std::cout << "=== 控制参数 ===" << std::endl;
   std::cout << "err_max: " << err_max << std::endl;
   std::cout << "ALTITUDE: " << ALTITUDE << std::endl;
   std::cout << "if_debug: " << if_debug << std::endl;
+  std::cout << "circle_center: (" << circle_center_x << ", "
+            << circle_center_y << ")" << std::endl;
+  std::cout << "circle_radius: " << circle_radius << " m" << std::endl;
+  std::cout << "circle_height: " << circle_height << " m" << std::endl;
+  std::cout << "circle_waypoints: " << circle_waypoints << std::endl;
+  std::cout << "circle_direction: " << circle_direction << std::endl;
   if(if_debug == 1) cout << "自动offboard" << std::endl;
   else cout << "遥控器offboard" << std::endl;
 }
@@ -47,8 +64,30 @@ int main(int argc, char **argv)
 
   // 参数读取
 
-  nh.param<float>("err_max", err_max, 0);
+  nh.param<float>("err_max", err_max, 0.15f);
   nh.param<float>("if_debug", if_debug, 0);
+  nh.param<float>("circle_center_x", circle_center_x, 4.0f);
+  nh.param<float>("circle_center_y", circle_center_y, 0.0f);
+  nh.param<float>("circle_radius", circle_radius, 1.5f);
+  nh.param<float>("circle_height", circle_height, ALTITUDE);
+  nh.param<int>("circle_waypoints", circle_waypoints, 16);
+  nh.param<int>("circle_direction", circle_direction, 1);
+
+  if (circle_radius <= 0.0f)
+  {
+    ROS_WARN("circle_radius must be positive; using 1.5 m");
+    circle_radius = 1.5f;
+  }
+  if (circle_waypoints < 4)
+  {
+    ROS_WARN("circle_waypoints must be at least 4; using 16");
+    circle_waypoints = 16;
+  }
+  if (circle_direction != 1 && circle_direction != -1)
+  {
+    ROS_WARN("circle_direction must be 1 or -1; using 1");
+    circle_direction = 1;
+  }
   print_param();
 
   
@@ -146,23 +185,44 @@ int main(int argc, char **argv)
         }
         break;
 
-      //世界系前进
+      // 先飞到圆周起点。起点位于圆周相对于世界坐标系的最左侧。
       case 2:
-        if (mission_pos_cruise(4.0, 0.0, ALTITUDE, 1.57, err_max))
+      {
+        const float start_x = circle_center_x + circle_radius * std::cos(kCircleStartAngle);
+        const float start_y = circle_center_y + circle_radius * std::sin(kCircleStartAngle);
+        if (mission_pos_cruise(start_x, start_y, circle_height, 0.0f, err_max))
         {
+          circle_waypoint_index = 0;
           mission_num = 3;
           last_request = ros::Time::now();
         }
         break;
+      }
     
-      //机体系右移
+      // 按离散航点绕行一整圈。第 N 个航点与起点重合，形成闭合圆周。
       case 3:
-        if(current_position_cruise(0.0, -4.0, ALTITUDE, -1.57, err_max))
+      {
+        if (circle_waypoint_index >= circle_waypoints)
         {
           mission_num = 4;
           last_request = ros::Time::now();
+          break;
+        }
+
+        const int next_index = circle_waypoint_index + 1;
+        const double angle = kCircleStartAngle
+            + circle_direction * kTwoPi * next_index / circle_waypoints;
+        const float target_x = circle_center_x + circle_radius * std::cos(angle);
+        const float target_y = circle_center_y + circle_radius * std::sin(angle);
+
+        ROS_INFO("circle waypoint %d/%d: (%.2f, %.2f, %.2f)",
+                 next_index, circle_waypoints, target_x, target_y, circle_height);
+        if (mission_pos_cruise(target_x, target_y, circle_height, 0.0f, err_max))
+        {
+          circle_waypoint_index = next_index;
         }
         break;
+      }
 
       //悬停
       case 4:
